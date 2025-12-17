@@ -6,6 +6,21 @@ use Symfony\Component\Console\Input\ArgvInput;
 
 define('LARAVEL_START', microtime(true));
 
+// Workaround for OneDrive is_writable() issue on Windows - must run before Laravel loads
+$cacheDir = __DIR__ . '/bootstrap/cache';
+if (!is_dir($cacheDir)) {
+    @mkdir($cacheDir, 0777, true);
+}
+// Test actual write capability (OneDrive paths may fail is_writable() but still be writable)
+$testFile = $cacheDir . '/.writable-test';
+if (@file_put_contents($testFile, 'test')) {
+    @unlink($testFile);
+}
+// Ensure Windows permissions are set
+if (PHP_OS_FAMILY === 'Windows') {
+    @exec('icacls "' . str_replace('/', '\\', $cacheDir) . '" /grant Users:F /T >nul 2>&1');
+}
+
 // Register the Composer autoloader...
 require __DIR__.'/vendor/autoload.php';
 
